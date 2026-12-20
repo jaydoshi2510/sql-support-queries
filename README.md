@@ -1,33 +1,33 @@
 # SQL Support Queries
 
-Helpdesk reporting in plain SQL: a small ticket schema, realistic demo data, and 11 named reporting queries — open queue, SLA breaches and at-risk tickets, resolution times, agent workload, reopen rate, aging, CSAT, and weekly trend — plus a dependency-free Python runner that executes them and prints the results.
+Helpdesk reporting in plain SQL: a small ticket schema, realistic demo data, and 11 named reporting queries, open queue, SLA breaches and at-risk tickets, resolution times, agent workload, reopen rate, aging, CSAT, and weekly trend, plus a dependency-free Python runner that executes them and prints the results.
 
 ## The problem
 
-Every support team gets asked the same questions: *What's in the queue right now? What's about to breach SLA? Who's overloaded? Are we keeping up, or is the backlog growing?* In a real helpdesk those answers come from SQL against the ticketing database, and getting them right means being careful about definitions — what counts as "open", which tickets belong in a reopen-rate denominator, whether an agent with no tickets still shows up in a workload report. This project builds that reporting layer from scratch, with the definitions written down in each query.
+Every support team gets asked the same questions: *What's in the queue right now? What's about to breach SLA? Who's overloaded? Are we keeping up, or is the backlog growing?* In a real helpdesk those answers come from SQL against the ticketing database, and getting them right means being careful about definitions, what counts as "open", which tickets belong in a reopen-rate denominator, whether an agent with no tickets still shows up in a workload report. This project builds that reporting layer from scratch, with the definitions written down in each query.
 
 ## Features
 
-- **Schema** (`schema.sql`) — `users` (requesters and agents), `categories`, `sla_policies` (response/resolution targets per priority, as data rather than hard-coded numbers), and `tickets`, with foreign keys, `CHECK` constraints, reporting indexes, a trigger that fills in the SLA deadline from policy, and a `v_open_tickets` view.
-- **Demo data** (`seed.sql`) — 29 fictional tickets over three weeks (30 Nov – 19 Dec 2026), 4 agents, 8 requesters, 7 categories. Deliberately includes the awkward cases: breached and unassigned tickets, an on-hold ticket aging for a week, reopened tickets, missing CSAT surveys, and a P2 resolved in 30 hours against an 8-hour target.
-- **11 named queries** (`queries/`) — each is a standalone `.sql` file with its name and definition in a header comment:
+- **Schema** (`schema.sql`), `users` (requesters and agents), `categories`, `sla_policies` (response/resolution targets per priority, as data rather than hard-coded numbers), and `tickets`, with foreign keys, `CHECK` constraints, reporting indexes, a trigger that fills in the SLA deadline from policy, and a `v_open_tickets` view.
+- **Demo data** (`seed.sql`), 29 fictional tickets over three weeks (30 Nov – 19 Dec 2026), 4 agents, 8 requesters, 7 categories. Deliberately includes the awkward cases: breached and unassigned tickets, an on-hold ticket aging for a week, reopened tickets, missing CSAT surveys, and a P2 resolved in 30 hours against an 8-hour target.
+- **11 named queries** (`queries/`), each is a standalone `.sql` file with its name and definition in a header comment:
 
   | Query | Question it answers |
   |---|---|
   | `open_by_priority` | Queue size, unassigned, and breached count per priority |
   | `open_by_category` | Where open work is piling up, and how old it is |
   | `sla_breaches` | Open tickets past deadline, worst first |
-  | `sla_at_risk` | Tickets due within 8 hours — act on these now |
+  | `sla_at_risk` | Tickets due within 8 hours, act on these now |
   | `avg_resolution_time` | Resolution hours by priority vs. the SLA target |
   | `agent_workload` | Open load, breaches, resolved volume, speed, CSAT per agent |
   | `reopen_rate` | Share of resolved tickets reopened, by category |
   | `aging_buckets` | How long open tickets have been waiting (0–1, 1–3, 3–7, 7+ days) |
   | `csat_summary` | Satisfaction by category, with survey response counts |
-  | `weekly_trend` | Created vs. resolved per week — is the queue growing? |
+  | `weekly_trend` | Created vs. resolved per week, is the queue growing? |
   | `sla_attainment` | % meeting response and resolution SLA, by priority |
 
-- **Reproducible "as of" reporting** — time-based queries take an `:as_of` parameter instead of calling `datetime('now')`, so the demo output never changes and the same query can be re-run as of any moment.
-- **Python runner** (`run_queries.py`) — standard library only; builds the demo database in memory (or a file), runs all or selected queries, prints formatted tables or JSON.
+- **Reproducible "as of" reporting**, time-based queries take an `:as_of` parameter instead of calling `datetime('now')`, so the demo output never changes and the same query can be re-run as of any moment.
+- **Python runner** (`run_queries.py`), standard library only; builds the demo database in memory (or a file), runs all or selected queries, prints formatted tables or JSON.
 
 ## Tech
 
@@ -128,11 +128,11 @@ Other options: `--as-of "2026-12-18 12:00:00"` re-runs the time-based reports as
 
 ## Definitions worth knowing
 
-- **Open** = `open`, `in_progress`, or `on_hold` — anything not yet resolved. On-hold tickets still age and can breach; whether they should is a policy decision, and here it's an explicit one.
+- **Open** = `open`, `in_progress`, or `on_hold`, anything not yet resolved. On-hold tickets still age and can breach; whether they should is a policy decision, and here it's an explicit one.
 - **Reopen rate** = resolved/closed tickets with `reopened_count > 0`, divided by all resolved/closed tickets in the category.
 - **Response SLA %** only counts tickets that received a first response; a ticket with no response yet shows up in `sla_at_risk` instead of silently dragging the percentage.
 - **Empty groups still appear** (a priority with no open tickets, an aging bucket with none) via `LEFT JOIN`, so report shape is stable week to week.
-- SLA targets are **clock hours**. A production helpdesk usually counts business hours and pauses the clock on hold — see Future improvements.
+- SLA targets are **clock hours**. A production helpdesk usually counts business hours and pauses the clock on hold, see Future improvements.
 
 ## Tests
 
@@ -166,16 +166,16 @@ tests/
 
 ## What this demonstrates
 
-I'm Jay Doshi, an IT support / application support job seeker in Kitchener, Ontario. My background is hands-on support work — Problem Solve at Amazon, and application support for 6+ cloud applications at Woxro, where checking ticket queues, SLA status, and recurring issue patterns was part of the job — backed by a B.Tech in Computer Science and a Conestoga College postgraduate diploma. This is a portfolio project, not a production system: the data is fictional and the scale is small. What it shows honestly is the SQL side of support work — schema design with constraints, joins and aggregation with careful denominators, CTEs, date arithmetic, parameterized queries, and tests that pin the reporting definitions down so they can't silently drift.
+I'm Jay Doshi, an IT support / application support job seeker in Kitchener, Ontario. My background is hands-on support work, Problem Solve at Amazon, and application support for 6+ cloud applications at Woxro, where checking ticket queues, SLA status, and recurring issue patterns was part of the job, backed by a B.Tech in Computer Science and a Conestoga College postgraduate diploma. This is a portfolio project, not a production system: the data is fictional and the scale is small. What it shows honestly is the SQL side of support work, schema design with constraints, joins and aggregation with careful denominators, CTEs, date arithmetic, parameterized queries, and tests that pin the reporting definitions down so they can't silently drift.
 
 ## Future improvements
 
 - Business-hours SLA calculation (exclude weekends/holidays, pause on hold), which is how most real SLAs are measured.
-- Median and 90th-percentile resolution time alongside the average — one 30-hour P2 skews a mean badly, as the demo data shows.
+- Median and 90th-percentile resolution time alongside the average, one 30-hour P2 skews a mean badly, as the demo data shows.
 - A `ticket_events` history table for status changes, so first-response and reopen reporting come from an audit trail instead of summary columns.
 - Port the queries to PostgreSQL (`date_trunc`, `FILTER (WHERE ...)`, `percentile_cont`) to show the same reports in a server database dialect.
 - CSV export and a scheduled daily digest of breaches/at-risk tickets.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
