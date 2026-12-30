@@ -23,6 +23,7 @@ EXPECTED_QUERIES = [
     "open_by_priority", "open_by_category", "sla_breaches", "sla_at_risk",
     "avg_resolution_time", "agent_workload", "reopen_rate", "aging_buckets",
     "csat_summary", "weekly_trend", "sla_attainment",
+    "department_summary",
 ]
 
 
@@ -198,6 +199,23 @@ class TestQueries(DemoDbTestCase):
         self.assertEqual(rows["P2"]["resolution_sla_pct"], 60.0)   # 3 of 5
         self.assertEqual(rows["P3"]["response_sla_pct"], 87.5)     # 7 of 8
         self.assertEqual(rows["P3"]["resolution_sla_pct"], 87.5)
+    def test_department_summary(self):
+        rows = self.run_named("department_summary")
+        # Sorted by volume, then department name for ties.
+        self.assertEqual(
+            [(r["department"], r["total_tickets"], r["open_tickets"],
+              r["breached_open"], r["resolved_tickets"]) for r in rows],
+            [("Finance", 7, 2, 2, 5),
+             ("Operations", 7, 2, 0, 5),
+             ("Sales", 7, 2, 1, 5),
+             ("Human Resources", 4, 2, 1, 2),
+             ("Warehouse", 4, 1, 1, 3)])
+        by_dept = {r["department"]: r for r in rows}
+        self.assertEqual(by_dept["Finance"]["avg_csat"], 4.6)
+        self.assertEqual(by_dept["Sales"]["csat_responses"], 3)
+        # Every ticket belongs to exactly one requester department.
+        self.assertEqual(sum(r["total_tickets"] for r in rows), 29)
+        self.assertEqual(sum(r["breached_open"] for r in rows), 5)
 
 
 class TestCli(unittest.TestCase):
