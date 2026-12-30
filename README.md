@@ -1,6 +1,6 @@
 # SQL Support Queries
 
-Helpdesk reporting in plain SQL: a small ticket schema, realistic demo data, and 11 named reporting queries, open queue, SLA breaches and at-risk tickets, resolution times, agent workload, reopen rate, aging, CSAT, and weekly trend, plus a dependency-free Python runner that executes them and prints the results.
+Helpdesk reporting in plain SQL: a small ticket schema, realistic demo data, and 12 named reporting queries, open queue, SLA breaches and at-risk tickets, resolution times, agent workload, reopen rate, aging, CSAT, weekly trend, and department summary, plus a dependency-free Python runner that executes them and prints the results.
 
 ## The problem
 
@@ -9,8 +9,8 @@ Every support team gets asked the same questions: *What's in the queue right now
 ## Features
 
 - **Schema** (`schema.sql`), `users` (requesters and agents), `categories`, `sla_policies` (response/resolution targets per priority, as data rather than hard-coded numbers), and `tickets`, with foreign keys, `CHECK` constraints, reporting indexes, a trigger that fills in the SLA deadline from policy, and a `v_open_tickets` view.
-- **Demo data** (`seed.sql`), 29 fictional tickets over three weeks (30 Nov – 19 Dec 2026), 4 agents, 8 requesters, 7 categories. Deliberately includes the awkward cases: breached and unassigned tickets, an on-hold ticket aging for a week, reopened tickets, missing CSAT surveys, and a P2 resolved in 30 hours against an 8-hour target.
-- **11 named queries** (`queries/`), each is a standalone `.sql` file with its name and definition in a header comment:
+- **Demo data** (`seed.sql`), 29 fictional tickets over three weeks (30 Nov - 19 Dec 2026), 4 agents, 8 requesters, 7 categories. Deliberately includes the awkward cases: breached and unassigned tickets, an on-hold ticket aging for a week, reopened tickets, missing CSAT surveys, and a P2 resolved in 30 hours against an 8-hour target.
+- **12 named queries** (`queries/`), each is a standalone `.sql` file with its name and definition in a header comment:
 
   | Query | Question it answers |
   |---|---|
@@ -21,10 +21,11 @@ Every support team gets asked the same questions: *What's in the queue right now
   | `avg_resolution_time` | Resolution hours by priority vs. the SLA target |
   | `agent_workload` | Open load, breaches, resolved volume, speed, CSAT per agent |
   | `reopen_rate` | Share of resolved tickets reopened, by category |
-  | `aging_buckets` | How long open tickets have been waiting (0–1, 1–3, 3–7, 7+ days) |
+  | `aging_buckets` | How long open tickets have been waiting (0-1, 1-3, 3-7, 7+ days) |
   | `csat_summary` | Satisfaction by category, with survey response counts |
   | `weekly_trend` | Created vs. resolved per week, is the queue growing? |
   | `sla_attainment` | % meeting response and resolution SLA, by priority |
+  | `department_summary` | Volume, open and breached counts, and CSAT by requester department |
 
 - **Reproducible "as of" reporting**, time-based queries take an `:as_of` parameter instead of calling `datetime('now')`, so the demo output never changes and the same query can be re-run as of any moment.
 - **Python runner** (`run_queries.py`), standard library only; builds the demo database in memory (or a file), runs all or selected queries, prints formatted tables or JSON.
@@ -140,7 +141,7 @@ Other options: `--as-of "2026-12-18 12:00:00"` re-runs the time-based reports as
 python3 -m unittest discover -s tests -v
 ```
 
-24 tests: schema and seed counts, foreign-key integrity, due dates matching SLA policy, the deadline trigger, constraint rejection, hand-derived expected values for every query (breach order and overdue hours, aging buckets, weekly trend, attainment percentages), the `:as_of` window actually moving, and the CLI (`--list`, `--query`, `--json`, unknown-query error, file-database rebuild).
+25 tests: schema and seed counts, foreign-key integrity, due dates matching SLA policy, the deadline trigger, constraint rejection, hand-derived expected values for every query (breach order and overdue hours, aging buckets, weekly trend, attainment percentages), the `:as_of` window actually moving, and the CLI (`--list`, `--query`, `--json`, unknown-query error, file-database rebuild).
 
 ## Project structure
 
@@ -159,6 +160,7 @@ queries/              # one named reporting query per .sql file
   09_csat_summary.sql
   10_weekly_trend.sql
   11_sla_attainment.sql
+  12_department_summary.sql
 run_queries.py        # stdlib-only runner: tables, JSON, --as-of, --db
 tests/
   test_sql_support_queries.py
